@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Footer, Header, Ticker } from "@/components/Chrome";
+import { preview } from "@/lib/meta";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -31,7 +32,8 @@ const caveat = localFont({
 });
 
 const description =
-  "Type a first name and get an official-looking certificate of how big a red flag or green flag it is. Vote, fight on the leaderboard, and send it to the group chat. Satire, just for fun.";
+  "Type a first name. Get a stamped certificate of how big a red flag it is. Vote, argue it out in court, and send it to the group chat. Satire, just for fun.";
+const hook = "Is your name a red flag? Get the certificate";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -41,15 +43,7 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: "Who's Your Red Flag?",
-  openGraph: {
-    type: "website",
-    siteName: "Who's Your Red Flag?",
-    title: "Who's Your Red Flag? Check any name",
-    description,
-    locale: "en_IN",
-    images: [{ url: "/og/home", width: 1200, height: 630, alt: "Who's Your Red Flag? Check any name" }],
-  },
-  twitter: { card: "summary_large_image" },
+  ...preview({ title: hook, description, path: "/", image: "/og/home", alt: hook }),
 };
 
 export const viewport: Viewport = {

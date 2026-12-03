@@ -514,6 +514,27 @@ main {
 }
 
 /* Stamps */
+.share-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.35rem 0.3rem 0.25rem;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  line-height: 1.1;
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.share-chip:active {
+  transform: translate(2px, 2px);
+}
+
 .court-tab {
   display: flex;
   align-items: center;

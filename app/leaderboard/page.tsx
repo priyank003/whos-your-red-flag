@@ -1,10 +1,20 @@
+import { preview } from "@/lib/meta";
 import type { Metadata } from "next";
 import { Leaderboard } from "@/components/Leaderboard";
 
+const description = "Top 10 red flags, top 10 green flags, and the name everyone is fighting over today. Is yours on the list?";
+
 export const metadata: Metadata = {
   title: "Leaderboard: top red flag and green flag names",
-  description: "Live top 10 red flag names, top 10 green flag names, and the most fought-over name today.",
+  description,
   alternates: { canonical: "/leaderboard" },
+  ...preview({
+    title: "India's most wanted red flag names, live",
+    description,
+    path: "/leaderboard",
+    image: "/og/leaderboard",
+    alt: "The number one red flag name right now",
+  }),
 };
 
 export default function LeaderboardPage() {

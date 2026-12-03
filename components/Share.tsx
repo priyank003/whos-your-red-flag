@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { whatsappLink } from "@/lib/share";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { facebookLink, linkedinLink, whatsappLink, withoutLink, xLink } from "@/lib/share";
 
 /** Falling flags or sparkles. Change `burst` to fire again. */
 export function Confetti({ burst, pieces }: { burst: number; pieces: string[] }) {
@@ -64,9 +64,13 @@ function WhatsAppGlyph() {
   );
 }
 
+const noSubscribe = () => () => {};
+
 /**
  * Share buttons, in the order people actually use them here: WhatsApp first,
- * then the Instagram story image, then copy link.
+ * then the Instagram story image and copy link, then X, Facebook and
+ * LinkedIn. On phones a "More" button opens the phone's own share menu, which
+ * covers Instagram messages, Telegram, Snapchat and everything else installed.
  */
 export function ShareButtons({
   text,
@@ -85,6 +89,16 @@ export function ShareButtons({
 }) {
   const [copied, setCopied] = useState(false);
   const [story, setStory] = useState<"idle" | "busy" | "saved" | "failed">("idle");
+  const canShare = useSyncExternalStore(
+    noSubscribe,
+    () => typeof navigator.share === "function",
+    () => false,
+  );
+  const line = withoutLink(text, url);
+  const shareMore = () => {
+    // Closing the share menu rejects the promise; that is not an error.
+    void navigator.share({ text: line, url }).catch(() => {});
+  };
   const reset = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (reset.current && clearTimeout(reset.current)), []);
 
@@ -164,6 +178,34 @@ export function ShareButtons({
         <button type="button" className="btn text-base" onClick={copy}>
           {copied ? "Link copied!" : "Copy link"}
         </button>
+      </div>
+      <div className={`grid gap-2 ${canShare ? "grid-cols-4" : "grid-cols-3"}`}>
+        <a className="share-chip" href={xLink(line, url)} target="_blank" rel="noopener noreferrer" aria-label="Share on X">
+          X
+        </a>
+        <a
+          className="share-chip"
+          href={facebookLink(url)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Share on Facebook"
+        >
+          Facebook
+        </a>
+        <a
+          className="share-chip"
+          href={linkedinLink(url)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Share on LinkedIn"
+        >
+          LinkedIn
+        </a>
+        {canShare && (
+          <button type="button" className="share-chip" onClick={shareMore} aria-label="More ways to share">
+            More
+          </button>
+        )}
       </div>
     </div>
   );

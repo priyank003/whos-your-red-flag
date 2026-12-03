@@ -73,7 +73,7 @@ function Fight({ data }: { data: BoardResponse | null }) {
         <p className="mt-1 text-base">
           The name with the most evenly split votes lands here. Today&apos;s suggested troublemaker:
         </p>
-        <Link href={`/n/${starter.slug}?vote=1`} className="btn btn-pink mt-3 w-full text-lg">
+        <Link href={`/save/${starter.slug}`} className="btn btn-pink mt-3 w-full text-lg">
           Vote on {starter.display}
         </Link>
       </section>
@@ -97,7 +97,7 @@ function Fight({ data }: { data: BoardResponse | null }) {
         <span>🚩 {fight.red} today</span>
         <span>{fight.green} today 🟢</span>
       </p>
-      <Link href={`/n/${fight.slug}?vote=1`} className="btn btn-pink mt-3 w-full text-lg">
+      <Link href={`/save/${fight.slug}`} className="btn btn-pink mt-3 w-full text-lg">
         Join the fight
       </Link>
     </section>
@@ -126,7 +126,7 @@ function Trial({ data }: { data: BoardResponse | null }) {
             ? `${trial.count} ${trial.count === 1 ? "statement" : "statements"} filed today. Prosecution and defence are both taking witnesses.`
             : "Court is empty. Open the first case and say why this name is a red flag or a green flag."}
         </p>
-        <Link href={`/n/${slug}?court=1`} className="btn btn-ink mt-3 w-full text-lg">
+        <Link href={`/court/${slug}`} className="btn btn-ink mt-3 w-full text-lg">
           {trial ? "Enter the courtroom" : `Open the case on ${display}`}
         </Link>
       </div>

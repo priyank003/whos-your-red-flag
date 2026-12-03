@@ -74,6 +74,7 @@ export function Courtroom({
   myVote,
   siteUrl,
   voice,
+  focus = false,
 }: {
   result: NameResult;
   /** Current red-flag percentage. */
@@ -83,6 +84,8 @@ export function Courtroom({
   siteUrl: string;
   /** True when voice hearings are switched on. */
   voice: boolean;
+  /** Open the page scrolled to the courtroom. */
+  focus?: boolean;
 }) {
   const { slug, display } = result;
   const storageKey = `rfb:c:${slug}`;
@@ -125,12 +128,12 @@ export function Courtroom({
     };
   }, [slug]);
 
-  // "?court=1" is the summons link: open straight onto the courtroom.
+  // The courtroom link ("/court/name", or the older "?court=1") opens straight onto the courtroom.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("court") === "1") {
+    if (focus || new URLSearchParams(window.location.search).get("court") === "1") {
       section.current?.scrollIntoView({ block: "start" });
     }
-  }, []);
+  }, [focus]);
 
   const h = headline(pct);
   const jurors = votes.red + votes.green;
@@ -156,7 +159,7 @@ export function Courtroom({
 
   const count = (which: CourtSide) => Math.max(data?.counts[which] ?? 0, lists[which].length);
   const openers: Record<CourtSide, string | undefined> = { red: result.red.lines[0], green: result.green.lines[0] };
-  const pageUrl = `${siteUrl}/n/${slug}?court=1`;
+  const pageUrl = `${siteUrl}/court/${slug}`;
 
   const save = (next: Partial<Local>) => write(storageKey, JSON.stringify({ ...local, ...next }));
 

@@ -5,6 +5,7 @@ import { JodiExperience } from "@/components/JodiExperience";
 import { Suzanne } from "@/components/Suzanne";
 import { JodiForm } from "@/components/NameForm";
 import { getJodiResult } from "@/lib/jodi";
+import { preview } from "@/lib/meta";
 import { displayName } from "@/lib/names";
 import { siteHost, siteUrl } from "@/lib/site";
 import { parseSlug } from "@/lib/validate";
@@ -24,18 +25,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const names = `${displayName(slugA)} + ${displayName(slugB)}`;
   const path = `/jodi/${slugA}/${slugB}`;
   const title = `${names}: Jodi Report`;
-  const description = `How big a compatibility disaster is ${names}? See the official-looking report, then check your own jodi.`;
+  const hook = `${names}: jodi or disaster?`;
+  const description = `The Red Flag Bureau has rated ${names}. See the compatibility disaster report, then test your own jodi.`;
   return {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: {
-      title,
-      description,
-      url: path,
-      images: [{ url: `/og${path}`, width: 1200, height: 630, alt: `${names}: Jodi Report` }],
-    },
-    twitter: { card: "summary_large_image", title, description, images: [`/og${path}`] },
+    ...preview({ title: hook, description, path, image: `/og${path}`, alt: `${names}: Jodi Report` }),
   };
 }
 

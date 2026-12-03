@@ -16,6 +16,7 @@ import {
   type HearingState,
 } from "@/lib/hearing";
 import { hearingInviteText, hearingVerdictText, whatsappLink } from "@/lib/share";
+import { ShareButtons } from "./Share";
 import { Suzanne } from "./Suzanne";
 
 /**
@@ -244,8 +245,20 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
     } catch {
       audio.current = null;
     }
+    // Ask for the microphone now, while this is still the person's own tap.
+    // iPhones only show the permission prompt reliably from a direct tap; asked
+    // later, after the network calls, the request can be dropped silently and
+    // the person sits in the room muted. The stream is held until the voice
+    // room has its own, then released.
+    const primed: Promise<MediaStream | null> =
+      canSpeak(asRole) && navigator.mediaDevices?.getUserMedia
+        ? navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null)
+        : Promise.resolve(null);
+    const release = () => void primed.then((stream) => stream?.getTracks().forEach((track) => track.stop()));
+
     const pass = await act("join", { role: asRole, by });
     if (!pass?.token || !pass.url || !pass.seat) {
+      release();
       setBusy(false);
       return;
     }
@@ -313,13 +326,22 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
         .catch(() => {})
         .then(() => setNeedsTap(!live.canPlaybackAudio));
       if (canSpeak(pass.seat.role)) {
-        void live.localParticipant
-          .setMicrophoneEnabled(true)
+        void primed
+          .then((stream) => {
+            if (!stream) throw new Error("microphone refused");
+            return live.localParticipant.setMicrophoneEnabled(true);
+          })
           .catch(() => setMicBlocked(true))
-          .then(sync);
+          .then(() => {
+            release();
+            sync();
+          });
+      } else {
+        release();
       }
     } catch {
       setError("Could not connect to the voice room. Check your network and try again.");
+      release();
       void room.current?.disconnect();
     } finally {
       setBusy(false);
@@ -441,14 +463,14 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
                   <p className="mt-1 text-lg font-bold">
                     🚩 {state.result.red} · {state.result.green} 🟢
                   </p>
-                  <a
-                    className="btn btn-whatsapp mt-4 w-full text-lg"
-                    href={whatsappLink(hearingVerdictText(display, verdict, state.result, `${siteUrl}${namePath}`))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Send the verdict on WhatsApp
-                  </a>
+                  <div className="mt-4 text-left">
+                    <ShareButtons
+                      text={hearingVerdictText(display, verdict, state.result, pageUrl)}
+                      url={pageUrl}
+                      storyUrl={`/og/hearing/${id}?fmt=story`}
+                      storyName={`${slug}-verdict`}
+                    />
+                  </div>
                 </>
               ) : (
                 <p className="py-6 text-xl font-extrabold">Counting the votes...</p>
@@ -463,7 +485,7 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
             <div className="text-center">
               <p className="text-xl font-extrabold leading-tight">Nobody started this hearing in time.</p>
               <p className="mt-1 text-base">Open a fresh one from {display}&apos;s page.</p>
-              <Link href={`${namePath}?court=1`} className="btn btn-pink mt-3 w-full text-lg">
+              <Link href={`/court/${slug}`} className="btn btn-pink mt-3 w-full text-lg">
                 Back to the courtroom
               </Link>
             </div>
@@ -565,7 +587,7 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
             </div>
           )}
 
-          {!seat && !over && !removed && !mine && (phase === "voting" || phase === "verdict") && (
+          {!seat && !over && !removed && !mine && (phase === "voting" || (phase === "verdict" && !state.result)) && (
             <p className="text-center text-lg font-bold">The arguments are over. The verdict will appear here.</p>
           )}
 
@@ -713,8 +735,12 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
                 </div>
                 {micBlocked && (
                   <p className="mt-2 text-sm font-bold text-flag-red">
-                    The mic is blocked. You can still listen and vote. Allow the mic in your browser settings to speak.
+                    Your mic is off, so nobody can hear you. Tap the Muted button and choose Allow. If nothing pops up,
+                    allow the microphone for this site in your browser settings, or open this link in Safari or Chrome.
                   </p>
+                )}
+                {!micBlocked && !micOn && canSpeak(seat.role) && (
+                  <p className="mt-2 text-sm font-bold">You are muted. Tap the Muted button to speak.</p>
                 )}
                 {isOpener && phase === "arguments" && (
                   <button type="button" className="btn btn-ink mt-3 w-full text-base" onClick={() => void act("verdict")}>

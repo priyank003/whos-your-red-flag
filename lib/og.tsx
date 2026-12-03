@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { Suzanne, type Mood } from "@/components/Suzanne";
+import { verdictOf } from "./hearing";
 import type { JodiResult } from "./jodi";
 import type { NameResult } from "./names";
 import { headline } from "./score";
@@ -59,6 +60,8 @@ export type ShareArt = {
   name: string;
   /** Big number, already formatted, for example "87". */
   value: string;
+  /** Printed straight after the number. Defaults to "%". */
+  suffix?: string;
   unit: [string, string];
   designation: string;
   lines: string[];
@@ -68,6 +71,15 @@ export type ShareArt = {
   stamp: [string, string];
   boxStamp: [string, string];
   thirdStamp: [string, string];
+  /**
+   * The link-preview headline, set like a news channel's lower third. It is the
+   * one line that has to read when the image is a thumbnail in a chat.
+   */
+  flash: { tag: string; headline: string; color: string };
+  /** What Suzanne says in her speech bubble on the link preview. */
+  bubble: string;
+  /** Short line under the headline. Keep it under about 50 characters. */
+  ticker: string;
   /** Question for the person seeing this in a chat. */
   ask: string;
   cta: string;
@@ -75,15 +87,51 @@ export type ShareArt = {
   mood: Mood;
 };
 
-export function nameArt(result: NameResult, pct: number, host: string): ShareArt {
+const ALERT_RED = "#e0202e";
+const OBJECT: Record<string, string> = { m: "him", f: "her", n: "them" };
+
+/** Which link the preview is for: the certificate, the "vote to save" link, or the courtroom. */
+export type NameCardKind = "name" | "save" | "court";
+
+export function nameArt(result: NameResult, pct: number, host: string, kind: NameCardKind = "name"): ShareArt {
   const h = headline(pct);
   const red = h.flag === "red";
   const side = red ? result.red : result.green;
+  const who = result.display;
+  const them = OBJECT[result.pronoun] ?? "them";
+
+  const hook =
+    kind === "save"
+      ? red
+        ? {
+            flash: { tag: "SOS", headline: `${who} is at ${h.value}% red flag`, color: ALERT_RED },
+            bubble: "Ek vote. Bas ek vote. Izzat ka sawaal hai.",
+            ticker: `Vote to save ${them}. Or make it worse.`,
+          }
+        : {
+            flash: { tag: "ALERT", headline: `Defend ${who}: ${h.value}% green flag`, color: GREEN },
+            bubble: "Haters vote kar rahe hain. Tu bhi aa ja.",
+            ticker: `Vote to keep ${them} green.`,
+          }
+      : kind === "court"
+        ? {
+            flash: { tag: "COURT", headline: `The People vs. ${who}`, color: VIOLET },
+            bubble: "Order, order. Gawahi dene aa ja.",
+            ticker: "Prosecute or defend. Anonymous allowed.",
+          }
+        : {
+            flash: red
+              ? { tag: "BREAKING", headline: `${who} declared ${h.value}% red flag`, color: ALERT_RED }
+              : { tag: "GOOD NEWS", headline: `${who} certified ${h.value}% green flag`, color: GREEN },
+            bubble: side.closer,
+            ticker: `Official title: ${side.title}`,
+          };
+
   return {
     form: red ? "FORM RF-420" : "FORM GF-001",
     heading: red ? "CERTIFICATE OF RED FLAG" : "CERTIFICATE OF GREEN FLAG",
     intro: "This is to certify that the name",
-    name: result.display,
+    name: who,
     value: String(h.value),
     unit: [red ? "RED" : "GREEN", "FLAG"],
     designation: side.title,
@@ -94,10 +142,11 @@ export function nameArt(result: NameResult, pct: number, host: string): ShareArt
     stamp: ["CERTIFIED", red ? "RED FLAG" : "GREEN FLAG"],
     boxStamp: ["VERIFIED BY THE", "GIRLS' GROUP CHAT"],
     thirdStamp: red ? ["APPROVED BY HOSTEL", "WHATSAPP GROUP"] : ["CLEARED FOR", "HARD LAUNCH"],
+    ...hook,
     ask: red ? "Is YOUR name a red flag?" : "Is YOUR name this green?",
     cta: "Check your name",
     host,
-    mood: red ? "judging" : "happy",
+    mood: kind === "save" ? "shook" : red ? "judging" : "happy",
   };
 }
 
@@ -118,10 +167,73 @@ export function jodiArt(result: JodiResult, host: string): ShareArt {
     stamp: result.tier >= 4 ? ["CERTIFIED", "DISASTER"] : bad ? ["PROCEED", "CAREFULLY"] : ["CLEARED FOR", "HARD LAUNCH"],
     boxStamp: ["BOTH BESTIES", "WERE CONSULTED"],
     thirdStamp: bad ? ["SCREENSHOTS", "ADVISED"] : ["GROUP CHAT", "APPROVED"],
+    flash: {
+      tag: bad ? "BREAKING" : "GOOD NEWS",
+      headline: `${result.a.display} + ${result.b.display}: ${result.disaster}% disaster`,
+      color: bad ? ALERT_RED : GREEN,
+    },
+    bubble: result.closer,
+    ticker: `Forecast: ${result.title}`,
     ask: "How bad is YOUR jodi?",
     cta: "Check your jodi",
     host,
     mood: bad ? "shook" : "happy",
+  };
+}
+
+/** The verdict of a voice hearing, in the same certificate style. */
+export function hearingArt(display: string, result: { red: number; green: number }, host: string): ShareArt {
+  const verdict = verdictOf(result);
+  const red = verdict === "red";
+  const green = verdict === "green";
+  return {
+    form: "FORM VH-007",
+    heading: "VERDICT OF THE COURT",
+    intro: "In the matter of The People versus",
+    name: display,
+    // Winner's votes first, so the number always reads as the winning margin.
+    value: green ? `${result.green}-${result.red}` : `${result.red}-${result.green}`,
+    suffix: "",
+    unit: red ? ["GUILTY", "RED FLAG"] : green ? ["NOT", "GUILTY"] : ["HUNG", "JURY"],
+    designation: red
+      ? "Red flag, by vote of the room"
+      : green
+        ? "Green flag, by vote of the room"
+        : "No verdict. Back to the group chat",
+    lines: [
+      `Votes for red flag: ${result.red}`,
+      `Votes for green flag: ${result.green}`,
+      "Argued out loud in a private voice hearing.",
+    ],
+    linesLabel: "RECORD OF THE HEARING",
+    closer: red
+      ? "Jury ne bol diya. Ab appeal mat karna."
+      : green
+        ? "Baizzat bari. Court ko bhi yakeen nahi ho raha."
+        : "Jury confuse hai. Group chat mein phir se lado.",
+    ink: red ? RED : green ? GREEN : BLUE,
+    stamp: red ? ["GUILTY", "RED FLAG"] : green ? ["NOT", "GUILTY"] : ["HUNG", "JURY"],
+    boxStamp: ["HEARD BY THE", "GROUP CHAT"],
+    thirdStamp: ["CASE", "CLOSED"],
+    flash: {
+      tag: "VERDICT",
+      headline: red
+        ? `${display}: guilty, ${result.red}-${result.green}`
+        : green
+          ? `${display}: not guilty, ${result.green}-${result.red}`
+          : `${display}: hung jury, ${result.red}-${result.green}`,
+      color: red ? ALERT_RED : green ? GREEN : VIOLET,
+    },
+    bubble: red
+      ? "Jury ne bol diya. Ab appeal mat karna."
+      : green
+        ? "Baizzat bari. Court ko bhi yakeen nahi ho raha."
+        : "Jury confuse hai. Group chat mein phir se lado.",
+    ticker: "Decided by vote in a voice hearing.",
+    ask: "Put YOUR name on trial",
+    cta: "Check your name",
+    host,
+    mood: red ? "judging" : green ? "happy" : "shook",
   };
 }
 
@@ -141,10 +253,54 @@ export function homeArt(host: string): ShareArt {
     stamp: ["CERTIFIED", "RED FLAG"],
     boxStamp: ["VERIFIED BY THE", "GIRLS' GROUP CHAT"],
     thirdStamp: ["APPROVED BY HOSTEL", "WHATSAPP GROUP"],
+    flash: { tag: "BREAKING", headline: "Is your name a red flag?", color: ALERT_RED },
+    bubble: "Naam bol. Tea main spill karungi.",
+    ticker: "Type a first name. Get the certificate.",
     ask: "Is YOUR name a red flag?",
     cta: "Check your name",
     host,
     mood: "judging",
+  };
+}
+
+/** Invitation to a voice hearing that has not reached a verdict yet. */
+export function summonsArt(display: string, host: string): ShareArt {
+  return {
+    ...homeArt(host),
+    form: "FORM VH-007",
+    heading: "SUMMONS",
+    intro: "You are called to the hearing of",
+    name: display,
+    value: "ON",
+    suffix: "",
+    unit: ["TRIAL", "NOW"],
+    designation: "Private voice hearing",
+    stamp: ["YOU ARE", "SUMMONED"],
+    flash: { tag: "LIVE", headline: `You are summoned: ${display} on trial`, color: ALERT_RED },
+    bubble: "Mic on kar. Court shuru hone wala hai.",
+    ticker: "Voice hearing. Pick a side and join.",
+    ask: "Pick a side and join",
+    cta: "Join the hearing",
+    mood: "shook",
+  };
+}
+
+/** The leaderboard: whoever tops the red flag list right now. */
+export function leaderboardArt(top: { display: string; pct: number } | null, host: string): ShareArt {
+  if (!top) return homeArt(host);
+  return {
+    ...homeArt(host),
+    form: "LIST MW-001",
+    heading: "MOST WANTED",
+    intro: "Top of the red flag list right now",
+    name: top.display,
+    value: String(top.pct),
+    designation: "Number one on the red flag list",
+    stamp: ["MOST", "WANTED"],
+    flash: { tag: "MOST WANTED", headline: `#1 red flag today: ${top.display}`, color: ALERT_RED },
+    bubble: "Top 10 mein tera naam toh nahi?",
+    ticker: "Live rankings. Votes change them.",
+    ask: "Is YOUR name on the list?",
   };
 }
 
@@ -229,15 +385,31 @@ function Cta({ art, scale }: { art: ShareArt; scale: number }) {
   );
 }
 
+/**
+ * The link preview. Laid out like a news channel breaking a story, because the
+ * image is usually seen as a small thumbnail in a chat: one loud headline in a
+ * lower third, the certificate as evidence, and Suzanne reacting. Everything
+ * that matters is set large; the small type is only texture.
+ */
 function Card({ art }: { art: ShareArt }) {
   const nameSize = sizeFor(art.name, [
-    [6, 104],
-    [9, 86],
-    [13, 66],
-    [18, 52],
-    [99, 40],
+    [6, 96],
+    [9, 78],
+    [13, 58],
+    [18, 46],
+    [99, 36],
   ]);
-  const unitSize = art.unit[1].length > 5 ? 44 : 62;
+  const unitSize = art.unit[1].length > 5 ? 38 : 50;
+  // As large as the headline can be and still fit beside its tag on one line.
+  const tagWidth = art.flash.tag.length * 27 + 60;
+  const headRoom = CARD.width - tagWidth - 60;
+  const headSize = Math.max(30, Math.min(66, Math.floor(headRoom / (art.flash.headline.length * 0.56))));
+  const bubbleSize = sizeFor(art.bubble, [
+    [28, 46],
+    [44, 39],
+    [62, 33],
+    [999, 28],
+  ]);
   return (
     <div
       style={{
@@ -262,87 +434,114 @@ function Card({ art }: { art: ShareArt }) {
           display: "flex",
         }}
       />
+
+      {/* Channel bar */}
       <div
         style={{
           position: "absolute",
           left: 0,
           top: 0,
           width: CARD.width,
-          height: CARD.height,
-          border: `14px solid ${INK}`,
+          height: 74,
+          background: INK,
           display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0 40px",
         }}
-      />
+      >
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              background: ALERT_RED,
+              color: "#fff",
+              borderRadius: 10,
+              padding: "9px 16px 1px",
+              fontSize: 28,
+              fontWeight: 800,
+              letterSpacing: 2,
+            }}
+          >
+            <div style={{ display: "flex", width: 15, height: 15, borderRadius: 8, background: "#fff", margin: "-8px 10px 0 0" }} />
+            LIVE
+          </div>
+          <div style={{ display: "flex", marginLeft: 20, paddingTop: 7, color: MARIGOLD, fontSize: 33, fontWeight: 800, letterSpacing: 5 }}>
+            RED FLAG NEWS
+          </div>
+        </div>
+        <div style={{ display: "flex", fontFamily: "Type", fontSize: 20, color: "#fff6df" }}>A PARODY. JUST FOR FUN.</div>
+      </div>
 
+      {/* The certificate, as evidence */}
       <div
         style={{
           position: "absolute",
-          left: 56,
-          top: 50,
-          width: 700,
-          height: 524,
+          left: 50,
+          top: 106,
+          width: 596,
+          height: 322,
           display: "flex",
           flexDirection: "column",
-          padding: "34px 40px 30px",
+          padding: "24px 30px 16px",
           background: PAPER,
           border: `4px solid ${INK}`,
-          boxShadow: `12px 12px 0 ${INK}`,
-          transform: "rotate(-2.4deg)",
+          boxShadow: `10px 10px 0 ${INK}`,
+          transform: "rotate(-2.6deg)",
           color: TEXT,
         }}
       >
         <div
           style={{
             position: "absolute",
-            left: 12,
-            top: 12,
-            width: 668,
-            height: 492,
+            left: 10,
+            top: 10,
+            width: 568,
+            height: 294,
             border: `3px solid ${art.ink}`,
             display: "flex",
           }}
         />
-        <div style={{ display: "flex", fontFamily: "Rozha", fontSize: 29, color: art.ink, lineHeight: 1.1 }}>
-          AKHIL BHARATIYA RED FLAG BUREAU
-        </div>
         <div
           style={{
             display: "flex",
+            alignItems: "flex-end",
             justifyContent: "space-between",
-            marginTop: 6,
-            paddingBottom: 6,
+            paddingBottom: 4,
             borderBottom: `3px solid ${art.ink}`,
             fontFamily: "Type",
-            fontSize: 17,
+            fontSize: 15,
           }}
         >
+          <span style={{ fontFamily: "Rozha", fontSize: 21, color: art.ink }}>AKHIL BHARATIYA RED FLAG BUREAU</span>
           <span>{art.form}</span>
-          <span>A PARODY. NOT A GOVT OFFICE.</span>
         </div>
-        <div style={{ display: "flex", marginTop: 16, fontFamily: "Type", fontSize: 21 }}>{art.intro}</div>
         <div
           style={{
             display: "flex",
-            marginTop: 8,
+            marginTop: 12,
             fontSize: nameSize,
             fontWeight: 800,
             lineHeight: 1,
             textTransform: "uppercase",
             color: INK,
+            whiteSpace: "nowrap",
           }}
         >
           {art.name}
         </div>
-        <div style={{ display: "flex", alignItems: "center", marginTop: 6, color: art.ink }}>
-          <div style={{ display: "flex", fontSize: 178, fontWeight: 800, lineHeight: 1, letterSpacing: -5 }}>
-            {art.value}%
+        <div style={{ display: "flex", alignItems: "center", marginTop: "auto", color: art.ink }}>
+          <div style={{ display: "flex", fontSize: 148, fontWeight: 800, lineHeight: 1, letterSpacing: -4 }}>
+            {art.value}
+            {art.suffix ?? "%"}
           </div>
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              marginLeft: 18,
-              marginTop: -14,
+              marginLeft: 16,
+              marginTop: -12,
               fontSize: unitSize,
               fontWeight: 800,
               lineHeight: 0.95,
@@ -352,50 +551,124 @@ function Card({ art }: { art: ShareArt }) {
             <span>{art.unit[1]}</span>
           </div>
         </div>
-        <div
-          style={{
-            display: "flex",
-            marginTop: "auto",
-            paddingTop: 8,
-            borderTop: `2px dashed ${TEXT}`,
-            fontFamily: "Type",
-            fontSize: 24,
-          }}
-        >
-          {art.designation}
-        </div>
       </div>
+      {/* Stamped across the top corner, where it can never cover the name or the number. */}
+      <Stamp lines={art.stamp} color={art.ink} rotate={7} size={21} style={{ left: 478, top: 86 }} />
 
-      <Stamp lines={art.boxStamp} color={BLUE} rotate={9} size={21} style={{ left: 470, top: 204 }} />
-      <Stamp lines={art.stamp} color={art.ink} rotate={-10} size={25} style={{ left: 552, top: 438 }} />
-
+      {/* Suzanne reporting */}
       <div
         style={{
           position: "absolute",
-          left: 806,
-          top: 46,
-          width: 346,
-          height: 538,
+          left: 694,
+          top: 98,
+          width: 462,
+          height: 350,
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
+          alignItems: "flex-end",
           justifyContent: "space-between",
         }}
       >
-        <Suzanne size={168} mood={art.mood} />
         <div
           style={{
             display: "flex",
-            textAlign: "center",
-            justifyContent: "center",
-            fontSize: 52,
+            width: 462,
+            background: "#fff",
+            border: `5px solid ${INK}`,
+            borderRadius: 30,
+            boxShadow: `7px 7px 0 ${INK}`,
+            padding: "20px 26px 10px",
+            fontSize: bubbleSize,
             fontWeight: 800,
-            lineHeight: 1,
+            lineHeight: 1.12,
           }}
         >
-          {art.ask}
+          {art.bubble}
         </div>
-        <Cta art={art} scale={0.86} />
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", marginRight: 16, fontFamily: "Type" }}>
+            <span style={{ fontSize: 22, letterSpacing: 2 }}>SUZANNE</span>
+            <span style={{ fontSize: 17 }}>Chief Bestie Officer</span>
+            <span style={{ fontSize: 17 }}>reporting live</span>
+          </div>
+          <Suzanne size={148} mood={art.mood} />
+        </div>
+      </div>
+
+      {/* Lower third: the headline */}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 462,
+          width: CARD.width,
+          height: 104,
+          background: INK,
+          display: "flex",
+          alignItems: "center",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            height: 104,
+            padding: "10px 28px 0",
+            background: art.flash.color,
+            color: "#fff",
+            fontSize: 40,
+            fontWeight: 800,
+            letterSpacing: 2,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {art.flash.tag}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flex: 1,
+            padding: "10px 0 0 28px",
+            color: "#fff",
+            fontSize: headSize,
+            fontWeight: 800,
+            lineHeight: 1,
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {art.flash.headline}
+        </div>
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 566,
+          width: CARD.width,
+          height: 64,
+          background: "#fff6df",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0 36px",
+        }}
+      >
+        <div style={{ display: "flex", paddingTop: 7, fontSize: 29, fontWeight: 800, whiteSpace: "nowrap" }}>{art.ticker}</div>
+        <div
+          style={{
+            display: "flex",
+            background: PINK,
+            color: "#fff",
+            borderRadius: 12,
+            padding: "9px 18px 2px",
+            fontSize: 26,
+            fontWeight: 800,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {art.host}
+        </div>
       </div>
     </div>
   );
@@ -568,7 +841,8 @@ function Story({ art }: { art: ShareArt }) {
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 4, color: art.ink }}>
           <div style={{ display: "flex", fontSize: 196, fontWeight: 800, lineHeight: 1, letterSpacing: -6 }}>
-            {art.value}%
+            {art.value}
+            {art.suffix ?? "%"}
           </div>
           <div
             style={{

@@ -17,6 +17,9 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/og/n/[name]"
     ? { red: 0, green: 0 }
     : await getVotes(slug).catch(() => ({ red: 0, green: 0 }));
   const pct = shownPct(result.base, votes.red, votes.green, result.locked);
-  const format = request.nextUrl.searchParams.get("fmt") === "story" ? "story" : "card";
-  return renderShareImage(nameArt(result, pct, siteHost()), format);
+  const params = request.nextUrl.searchParams;
+  const format = params.get("fmt") === "story" ? "story" : "card";
+  // "?kind=save" and "?kind=court" are the previews for the vote-to-save and courtroom links.
+  const kind = params.get("kind") === "save" ? "save" : params.get("kind") === "court" ? "court" : "name";
+  return renderShareImage(nameArt(result, pct, siteHost(), kind), format);
 }

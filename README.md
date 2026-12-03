@@ -19,14 +19,14 @@ every certificate and shared image says it is a parody.
 |---|---|
 | Name check with certificate | `/` and `/n/[name]` |
 | 🚩 / 🟢 voting, one vote per device per name | on every name page |
-| Defend link that opens straight on the vote | `/n/[name]?vote=1` |
+| Vote-to-save link that opens straight on the vote | `/save/[name]` |
 | Jodi Report for two names | `/jodi` and `/jodi/[a]/[b]` |
 | Live leaderboard and most fought-over name today | `/leaderboard` |
-| Courtroom: public statements for and against a name | on every name page, `/n/[name]?court=1` |
+| Courtroom: public statements for and against a name | on every name page, `/court/[name]` |
 | Most argued case today | `/leaderboard` |
 | Private voice hearings (optional, needs LiveKit) | opened from a name's courtroom, `/hearing/[name]/[id]` |
-| WhatsApp share, Instagram story image, copy link | on every result |
-| Link-preview image per name and per jodi | `/og/n/[name]`, `/og/jodi/[a]/[b]` |
+| Sharing: WhatsApp, Instagram story image, copy link, X, Facebook, LinkedIn, and the phone's share menu | on every result and hearing verdict |
+| Link previews for every kind of link | see "Link previews" below |
 | Report a roast | `/report` |
 | Easter eggs | try "Sharma ji ka beta", "my ex", "crush", "Suzanne", "bestie", "delulu", "Bigg Boss", "Splitsvilla" |
 
@@ -90,6 +90,38 @@ so redeploy after changing it.
 
 Vercel's free Hobby plan is for personal, non-commercial projects. If you put
 ads or sponsorships on the site, check their terms; you may need a paid plan.
+
+## Link previews
+
+Every link that gets shared has its own preview image and headline, because
+the preview is what decides whether someone taps. The image is laid out like a
+news channel breaking a story: one loud headline, the certificate as evidence,
+and Suzanne reacting. It is designed to read as a small thumbnail in a chat.
+
+| Link | Headline on the image | Image |
+|---|---|---|
+| `/n/[name]` | "SHREYA DECLARED 74% RED FLAG" | `/og/n/[name]` |
+| `/save/[name]` | "SOS: SHREYA IS AT 74% RED FLAG" | `/og/n/[name]?kind=save` |
+| `/court/[name]` | "THE PEOPLE VS. SHREYA" | `/og/n/[name]?kind=court` |
+| `/jodi/[a]/[b]` | "RAHUL + PRIYA: 72% DISASTER" | `/og/jodi/[a]/[b]` |
+| a hearing link, before the verdict | "YOU ARE SUMMONED: KABIR ON TRIAL" | `/og/hearing/[id]` |
+| a hearing link, after the verdict | "ARYAN: GUILTY, 2-0" | `/og/hearing/[id]?v=verdict` |
+| `/leaderboard` | "#1 RED FLAG TODAY: PULKIT" | `/og/leaderboard` |
+| everything else | "IS YOUR NAME A RED FLAG?" | `/og/home` |
+
+The three name addresses show the same page opened on a different part of it;
+they exist so each can have its own preview. The older `?vote=1` and `?court=1`
+links still work.
+
+The tags are the standard ones (Open Graph plus the large-image card for X),
+built in one place, `lib/meta.ts`. That covers WhatsApp, Instagram, Facebook,
+LinkedIn, X, iMessage, Telegram, Slack and Discord. The images and their
+headlines are built in `lib/og.tsx`; add `?fmt=story` to a name, jodi or
+hearing image for the 1080x1920 Instagram story version.
+
+Chat apps cache previews. After changing a preview, an old link may keep
+showing the old image for a while; a link that has never been shared shows the
+new one straight away.
 
 ## The courtroom
 

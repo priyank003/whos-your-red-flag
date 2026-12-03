@@ -68,12 +68,15 @@ export function NameExperience({
   siteUrl,
   host,
   voice = false,
+  mode = "name",
 }: {
   result: NameResult;
   siteUrl: string;
   host: string;
   /** True when voice hearings are switched on. */
   voice?: boolean;
+  /** Which part of the page to open on: the certificate, the vote ("save") or the courtroom. */
+  mode?: "name" | "save" | "court";
 }) {
   const { slug, display, locked } = result;
   const [server, setServer] = useState<Counts | null>(null);
@@ -95,8 +98,8 @@ export function NameExperience({
     }
   }, [storedRaw]);
 
-  // "?vote=1" is the defend-your-name link: open straight onto the vote.
-  const defend = useSyncExternalStore(
+  // The vote-to-save link ("/save/name", or the older "?vote=1") opens straight onto the vote.
+  const votedIn = useSyncExternalStore(
     noSubscribe,
     () => new URLSearchParams(window.location.search).get("vote") === "1",
     () => false,
@@ -172,8 +175,9 @@ export function NameExperience({
     }
   };
 
+  const defend = mode === "save" || votedIn;
   const pageUrl = `${siteUrl}/n/${slug}`;
-  const voteUrl = `${pageUrl}?vote=1`;
+  const voteUrl = `${siteUrl}/save/${slug}`;
   const redShare = total === 0 ? 50 : Math.round((counts.red / total) * 100);
 
   const votePanel = (
@@ -270,7 +274,7 @@ export function NameExperience({
         />
       </section>
 
-      {!locked && <Courtroom key={slug} result={result} pct={pct} votes={counts} myVote={myVote} siteUrl={siteUrl} voice={voice} />}
+      {!locked && <Courtroom key={slug} result={result} pct={pct} votes={counts} myVote={myVote} siteUrl={siteUrl} voice={voice} focus={mode === "court"} />}
 
       {!locked && (
         <section className="card flex items-start gap-3 bg-pink p-4 text-white" aria-labelledby="defend-heading">

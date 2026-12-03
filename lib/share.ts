@@ -52,5 +52,23 @@ export function hearingVerdictText(
       : verdict === "green"
         ? `NOT GUILTY. ${display} is a certified green flag, ${result.green}-${result.red}.`
         : `HUNG JURY on ${display}, ${result.red}-${result.green}. The case goes back to the group chat.`;
-  return `⚖️ Verdict from our voice hearing: ${line}\n\nCheck your name 👉 ${url}`;
+  return `⚖️ Verdict from our voice hearing: ${line}\n\nWho's your red flag? 👉 ${url}`;
+}
+
+/** The message without its trailing link, for platforms that take the link separately. */
+export function withoutLink(text: string, url: string): string {
+  return text.replace(url, "").replace(/\s*👉\s*$/u, "").trim();
+}
+
+export function xLink(line: string, url: string): string {
+  return `https://twitter.com/intent/tweet?text=${encodeURIComponent(line)}&url=${encodeURIComponent(url)}`;
+}
+
+/** Facebook and LinkedIn only take a link; they build the post from the page's preview. */
+export function facebookLink(url: string): string {
+  return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+}
+
+export function linkedinLink(url: string): string {
+  return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
 }
