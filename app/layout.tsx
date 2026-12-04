@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Analytics } from "@vercel/analytics/next";
 import { Footer, Header, Ticker } from "@/components/Chrome";
+import { Pulse } from "@/components/Pulse";
+import { SlangLayer } from "@/components/SlangLayer";
+import { SoundBoard } from "@/components/SoundBoard";
 import { preview } from "@/lib/meta";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -59,10 +63,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${baloo.variable} ${specialElite.variable} ${rozha.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <SoundBoard />
+        <Pulse />
+        <SlangLayer />
         <Header />
         <Ticker />
         <main className="flex-1">{children}</main>
         <Footer />
+        <Analytics />
       </body>
     </html>
   );

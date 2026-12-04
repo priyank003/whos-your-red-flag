@@ -6,6 +6,8 @@ import type { JodiResult } from "@/lib/jodi";
 import { jodiShareText } from "@/lib/share";
 import { JodiCertificate } from "./Certificate";
 import { JodiForm } from "./NameForm";
+import { SLANG } from "@/lib/slang";
+import { ClockedToast, useReveal } from "./Reveal";
 import { Confetti, ShareButtons } from "./Share";
 
 const BAD = ["💥", "🚩", "🚨", "💥"];
@@ -18,11 +20,21 @@ export function JodiExperience({ result, siteUrl, host }: { result: JodiResult; 
     return () => clearTimeout(timer);
   }, []);
 
+  // If this jodi was just typed in, play the reveal and answer the "cute or chaos?" guess.
+  const chaos = result.tier >= 3;
+  const outcome = useReveal(
+    `jodi:${result.a.slug}+${result.b.slug}`,
+    result.tier === 5 ? "doom scream" : chaos ? "boom gasp" : result.tier === 1 ? "choir yay" : "sparkle yay",
+    (choice) => (choice === "chaos") === chaos,
+    chaos ? { words: SLANG.chaos, tone: "red" } : { words: SLANG.cute, tone: "green" },
+  );
+
   const path = `/jodi/${result.a.slug}/${result.b.slug}`;
   const url = `${siteUrl}${path}`;
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <Confetti burst={burst} pieces={result.tier >= 3 ? BAD : GOOD} />
+      <ClockedToast outcome={outcome} />
       <JodiCertificate result={result} host={host} />
 
       <section className="card p-4" aria-labelledby="share-heading">

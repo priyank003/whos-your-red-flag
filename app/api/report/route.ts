@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { count } from "@/lib/stats";
 import { clientIpHash, sameOrigin } from "@/lib/request";
 import { saveReport } from "@/lib/store";
 
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     if (!saved) {
       return NextResponse.json({ error: "Too many reports from this network. Try again in an hour." }, { status: 429 });
     }
+    after(() => count("report"));
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[report] store error", error);

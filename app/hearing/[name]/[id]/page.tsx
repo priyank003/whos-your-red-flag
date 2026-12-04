@@ -21,6 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const display = displayName(slug);
 
   // Once there is a verdict, the link is being passed around as a result, so the preview shows it.
+  // A hearing's state depends on the clock, so this is worked out per request, never ahead of time.
+  await connection();
   const state = HEARING_ID.test(id) ? await getHearing(id).catch(() => null) : null;
   if (state?.result && state.slug === slug) {
     const verdict = verdictOf(state.result);

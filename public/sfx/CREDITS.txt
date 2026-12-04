@@ -1,0 +1,48 @@
+Recorded sound effects in this folder. Every clip is in the public domain
+under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). The
+licence asks for no credit; it is given here because it is due.
+
+All clips are original recordings uploaded to Freesound by the people named
+below. Each licence was checked on its Freesound page on 4 December 2026.
+The clips were trimmed, levelled and re-encoded as AAC so that iPhones can
+play them; some were also bass-boosted, overdriven or given an echo.
+
+The first group came by way of the OpenXLR project's starter sounds
+(https://github.com/emaspa/openxlr, packaging/starter-sounds), which had
+already trimmed and levelled them.
+
+record-scratch.m4a  Freesound 71853 by ludvique              https://freesound.org/people/ludvique/sounds/71853/
+ding.m4a            Freesound 173932 by JohnsonBrandEditing  https://freesound.org/people/JohnsonBrandEditing/sounds/173932/
+rimshot.m4a         Freesound 440829 by tlwmdbt              https://freesound.org/people/tlwmdbt/sounds/440829/
+applause.m4a        Freesound 25295 by freesound             https://freesound.org/people/freesound/sounds/25295/
+laugh.m4a           Freesound 581528 by HowardV              https://freesound.org/people/HowardV/sounds/581528/
+cheer.m4a           Freesound 397434 by FoolBoyMedia         https://freesound.org/people/FoolBoyMedia/sounds/397434/
+boo.m4a             Freesound 264378 by HowardV              https://freesound.org/people/HowardV/sounds/264378/
+crickets.m4a        Freesound 129678 by FreethinkerAnon      https://freesound.org/people/FreethinkerAnon/sounds/129678/
+cash-register.m4a   Freesound 184438 by CapsLok              https://freesound.org/people/CapsLok/sounds/184438/
+
+The second group was taken from Freesound directly.
+
+bass-boom.m4a       Freesound 512389 by Kievinay             https://freesound.org/people/Kievinay/sounds/512389/
+thwack.m4a          Freesound 399183 by janbezouska          https://freesound.org/people/janbezouska/sounds/399183/
+slap.m4a            Freesound 444407 by MootMcnoodles        https://freesound.org/people/MootMcnoodles/sounds/444407/
+punch.m4a           Freesound 104183 by Ekokubza123          https://freesound.org/people/Ekokubza123/sounds/104183/
+honk.m4a            Freesound 468441 by Breviceps            https://freesound.org/people/Breviceps/sounds/468441/
+clown-horn.m4a      Freesound 251611 by inplay               https://freesound.org/people/inplay/sounds/251611/
+squeak.m4a          Freesound 468443 by Breviceps            https://freesound.org/people/Breviceps/sounds/468443/
+metal-pipe.m4a      Freesound 104354 by RutgerMuller         https://freesound.org/people/RutgerMuller/sounds/104354/
+goat.m4a            Freesound 220823 by EricSueiro           https://freesound.org/people/EricSueiro/sounds/220823/
+scream.m4a          Freesound 219719 by mariateresa_garcia   https://freesound.org/people/mariateresa_garcia/sounds/219719/
+slide-whistle.m4a   Freesound 497093 by v0idation            https://freesound.org/people/v0idation/sounds/497093/
+glass.m4a           Freesound 244238 by chewiesmissus        https://freesound.org/people/chewiesmissus/sounds/244238/
+toot.m4a            Freesound 446000 by Breviceps            https://freesound.org/people/Breviceps/sounds/446000/
+boing.m4a           Freesound 161122 by reelworldstudio      https://freesound.org/people/reelworldstudio/sounds/161122/
+piano-sting.m4a     Freesound 183500 by ecfike               https://freesound.org/people/ecfike/sounds/183500/
+ring-bell.m4a       Freesound 871008 by friendlyjoe          https://freesound.org/people/friendlyjoe/sounds/871008/
+heartbeat.m4a       Freesound 22416 by Lunardrive            https://freesound.org/people/Lunardrive/sounds/22416/
+gasp.m4a            Freesound 635110 by RadioCounseling      https://freesound.org/people/RadioCounseling/sounds/635110/
+quack.m4a           Freesound 242664 by Reitanna             https://freesound.org/people/Reitanna/sounds/242664/
+bonk.m4a            Freesound 458572 by facklere             https://freesound.org/people/facklere/sounds/458572/
+yay.m4a             Freesound 563845 by Disarmenemyships     https://freesound.org/people/Disarmenemyships/sounds/563845/
+angel.m4a           Freesound 608892 by MarknKris1996        https://freesound.org/people/MarknKris1996/sounds/608892/
+sparkle.m4a         Freesound 511485 by MLaudio              https://freesound.org/people/MLaudio/sounds/511485/

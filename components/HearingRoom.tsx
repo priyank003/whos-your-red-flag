@@ -15,6 +15,8 @@ import {
   type HearingSeat,
   type HearingState,
 } from "@/lib/hearing";
+import { sfx, type SfxName } from "@/lib/sfx";
+import { SLANG, slangAny } from "@/lib/slang";
 import { hearingInviteText, hearingVerdictText, whatsappLink } from "@/lib/share";
 import { ShareButtons } from "./Share";
 import { Suzanne } from "./Suzanne";
@@ -34,6 +36,8 @@ type Reaction = { key: number; emoji: string; left: number };
 type Signal = { t: "sync" } | { t: "order" } | { t: "react"; e: string };
 
 const REACTIONS = ["🚩", "🟢", "😂", "🙄", "👏"];
+/** Each reaction has its own sound, heard by everyone in the room. */
+const REACTION_SOUNDS: Record<string, SfxName> = { "🚩": "honk", "🟢": "ding", "😂": "laugh", "🙄": "crickets", "👏": "clap" };
 const SAFETY_POLL_MS = 30_000;
 const noSubscribe = () => () => {};
 
@@ -171,6 +175,29 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
     return () => clearTimeout(timer);
   }, [phase, state, refresh]);
 
+  // The verdict lands with a sting, once, for whoever is in the room to hear it.
+  const announced = useRef(false);
+  useEffect(() => {
+    if (!state.result || announced.current) return;
+    announced.current = true;
+    const verdict = verdictOf(state.result);
+    sfx("gavel");
+    sfx(verdict === "red" ? "doom" : verdict === "green" ? "yay" : "crickets", 0.5);
+    slangAny(verdict === "red" ? SLANG.guilty : verdict === "green" ? SLANG.notGuilty : SLANG.hung, {
+      tone: verdict === "red" ? "red" : verdict === "green" ? "green" : "gold",
+      move: "slam",
+      delay: 0.5,
+    });
+  }, [state.result]);
+
+  // A ring bell when arguments begin. Round one.
+  const rang = useRef(false);
+  useEffect(() => {
+    if (phase !== "arguments" || rang.current) return;
+    rang.current = true;
+    sfx("bell");
+  }, [phase]);
+
   // When the hearing closes, hang up.
   useEffect(() => {
     if (over) void room.current?.disconnect();
@@ -187,6 +214,8 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
   const float = useCallback((emoji: string) => {
     const key = ++reactionKey.current;
     setReactions((list) => [...list.slice(-11), { key, emoji, left: 8 + Math.random() * 78 }]);
+    const sound = REACTION_SOUNDS[emoji];
+    if (sound) sfx(sound);
     setTimeout(() => setReactions((list) => list.filter((r) => r.key !== key)), 1900);
   }, []);
 
@@ -702,6 +731,7 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
                     <button
                       key={emoji}
                       type="button"
+                      data-sfx="none"
                       className="hearing-react"
                       onClick={() => react(emoji)}
                       aria-label={`React ${emoji}`}
@@ -709,7 +739,12 @@ export function HearingRoom({ initial, siteUrl }: { initial: HearingState; siteU
                       {emoji}
                     </button>
                   ))}
-                  <button type="button" className="hearing-react px-3 text-base font-extrabold" onClick={pressOrder}>
+                  <button
+                    type="button"
+                    data-sfx="none"
+                    className="hearing-react px-3 text-base font-extrabold"
+                    onClick={pressOrder}
+                  >
                     🔨 Order!
                   </button>
                 </div>

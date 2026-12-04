@@ -41,6 +41,7 @@ export default function Home() {
                 <li key={name}>
                   <Link
                     href={`/n/${name.toLowerCase()}`}
+                    data-sfx="pop"
                     className="inline-block rounded-full border-[3px] border-ink bg-white px-3 pt-0.5 text-base font-extrabold"
                   >
                     {name}

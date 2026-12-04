@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TICKER } from "@/lib/copy";
+import { SoundToggle } from "./SoundBoard";
 import { BureauSeal } from "./Suzanne";
 
 export function Header() {
@@ -7,17 +8,18 @@ export function Header() {
     <header className="flex items-center justify-between gap-2 border-b-[3px] border-ink bg-cream px-3 py-2">
       <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="Who's Your Red Flag? Home">
         <BureauSeal size={38} color="#d2212e" />
-        <span className="text-lg font-extrabold uppercase leading-[0.95] tracking-wide">
+        <span className="whitespace-nowrap text-base font-extrabold uppercase leading-[0.95] tracking-wide sm:text-lg">
           Who&apos;s Your
           <br />
           <span className="text-flag-red">Red Flag?</span>
         </span>
       </Link>
-      <nav className="flex shrink-0 items-center gap-1 text-base font-extrabold" aria-label="Main">
-        <Link href="/jodi" className="rounded-full px-3 py-2 hover:bg-marigold">
+      <nav className="flex shrink-0 items-center gap-0.5 text-base font-extrabold sm:gap-1" aria-label="Main">
+        <SoundToggle />
+        <Link href="/jodi" data-sfx="tap" className="rounded-full px-2 py-2 hover:bg-marigold">
           Jodi
         </Link>
-        <Link href="/leaderboard" className="rounded-full bg-ink px-3 py-2 text-marigold">
+        <Link href="/leaderboard" data-sfx="tap" className="rounded-full bg-ink px-3 py-2 text-marigold">
           Leaderboard
         </Link>
       </nav>

@@ -82,5 +82,13 @@ for (const l of showText) {
   checkBanned("shows", l);
 }
 
+// Suzanne's remarks. They sit in a speech bubble and in handwriting on the
+// certificate, so they are held to a shorter length than the roast lines.
+const remarks = [
+  ...pools.redClosers, ...pools.greenClosers, ...shows.redClosers, ...shows.greenClosers,
+  ...pools.jodi.closers.high, ...pools.jodi.closers.mid, ...pools.jodi.closers.low, ...shows.jodi.high,
+];
+for (const l of remarks) checkLine("remark", l, 62);
+
 console.log(`${names.length} names, ${seenLines.size} lines checked, ${problems} problem(s).`);
 process.exit(problems ? 1 : 0);

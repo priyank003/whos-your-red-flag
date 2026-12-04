@@ -4,9 +4,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { NameResult } from "@/lib/names";
 import { flagOf, headline, shownPct } from "@/lib/score";
+import { sfx } from "@/lib/sfx";
 import { defendLine, defendShareText, nameShareText, whatsappLink } from "@/lib/share";
 import { NameCertificate } from "./Certificate";
 import { Courtroom } from "./Courtroom";
+import { SLANG, slangAny } from "@/lib/slang";
+import { MiniGames } from "./MiniGames";
+import { ClockedToast, pickFor, useReveal } from "./Reveal";
 import { Suzanne } from "./Suzanne";
 import { NameForm } from "./NameForm";
 import { Confetti, ShareButtons } from "./Share";
@@ -84,6 +88,7 @@ export function NameExperience({
   const [error, setError] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
   const [pieces, setPieces] = useState(RED_PIECES);
+  const [bumps, setBumps] = useState(0);
 
   // The device's own vote lives in localStorage so the buttons stay locked
   // after a refresh. The server enforces the same rule with a cookie.
@@ -130,6 +135,33 @@ export function NameExperience({
   const shown = useCountUp(pct);
   const myVote = stored?.side ?? null;
 
+  // If this name was just typed in, play the reveal and answer the guess from
+  // the loading screen. The guess is judged against the certificate on screen.
+  // The bigger the verdict, the bigger the sound.
+  const opening = result.base;
+  const outcome = useReveal(
+    slug,
+    locked
+      ? "choir sparkle"
+      : opening >= 85
+        ? "doom scream"
+        : opening >= 50
+          ? pickFor(slug, ["boom gasp", "pipe", "glass gasp", "sting", "thwack gasp"])
+          : opening <= 15
+            ? "choir yay"
+            : pickFor(slug, ["sparkle yay", "ding clap", "sparkle"]),
+    (choice) => choice === flag,
+    locked
+      ? undefined
+      : opening >= 85
+        ? { words: SLANG.veryRed, tone: "red" }
+        : opening >= 50
+          ? { words: SLANG.red, tone: "red" }
+          : opening <= 15
+            ? { words: SLANG.veryGreen, tone: "green" }
+            : { words: SLANG.green, tone: "green" },
+  );
+
   // A little celebration when a green certificate first appears.
   const openedGreen = useRef(flagOf(result.base) === "green");
   useEffect(() => {
@@ -154,6 +186,7 @@ export function NameExperience({
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         setError(data.error ?? "That vote did not go through. Try again.");
+        sfx("quack");
         return;
       }
       const next: Stored = { side, red: data.red, green: data.green };
@@ -167,9 +200,16 @@ export function NameExperience({
       if (data.status === "ok") {
         setPieces(side === "red" ? RED_PIECES : GREEN_PIECES);
         setBurst((b) => b + 1);
+        setBumps((b) => b + 1);
+        sfx(side === "red" ? "slap" : "ding");
+        slangAny(side === "red" ? SLANG.voteRed : SLANG.voteGreen, { tone: side === "red" ? "red" : "green" });
+      } else {
+        sfx("bonk");
+        slangAny(SLANG.already, { tone: "ink" });
       }
     } catch {
       setError("No network. The bureau cannot hear you.");
+      sfx("bonk");
     } finally {
       setBusy(null);
     }
@@ -205,11 +245,18 @@ export function NameExperience({
         <>
           {!myVote && (
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <button type="button" className="btn btn-red whitespace-nowrap px-2 text-lg" onClick={() => vote("red")} disabled={Boolean(busy)}>
+              <button
+                type="button"
+                data-sfx="none"
+                className="btn btn-red whitespace-nowrap px-2 text-lg"
+                onClick={() => vote("red")}
+                disabled={Boolean(busy)}
+              >
                 <span aria-hidden="true">🚩</span> Red flag
               </button>
               <button
                 type="button"
+                data-sfx="none"
                 className="btn btn-green whitespace-nowrap px-2 text-lg"
                 onClick={() => vote("green")}
                 disabled={Boolean(busy)}
@@ -255,10 +302,11 @@ export function NameExperience({
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <Confetti burst={burst} pieces={pieces} />
+      <ClockedToast outcome={outcome} />
 
       {defend && votePanel}
 
-      <NameCertificate result={result} pct={pct} shown={shown} host={host} />
+      <NameCertificate result={result} pct={pct} shown={shown} host={host} bump={bumps} />
 
       {!defend && votePanel}
 
@@ -273,6 +321,8 @@ export function NameExperience({
           storyName={`${slug}-whos-your-red-flag`}
         />
       </section>
+
+      {!locked && <MiniGames display={display} url={pageUrl} suggested={(myVote ?? flag) === "red" ? "box" : "love"} />}
 
       {!locked && <Courtroom key={slug} result={result} pct={pct} votes={counts} myVote={myVote} siteUrl={siteUrl} voice={voice} focus={mode === "court"} />}
 

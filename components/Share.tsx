@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { track } from "@/lib/track";
+import { sfx } from "@/lib/sfx";
 import { facebookLink, linkedinLink, whatsappLink, withoutLink, xLink } from "@/lib/share";
 
 /** Falling flags or sparkles. Change `burst` to fire again. */
@@ -95,6 +97,10 @@ export function ShareButtons({
     () => false,
   );
   const line = withoutLink(text, url);
+  // Any button or link in this block is a share of some kind.
+  const countShare = (event: { target: EventTarget }) => {
+    if (event.target instanceof Element && event.target.closest("a, button")) track("share");
+  };
   const shareMore = () => {
     // Closing the share menu rejects the promise; that is not an error.
     void navigator.share({ text: line, url }).catch(() => {});
@@ -135,6 +141,7 @@ export function ShareButtons({
         try {
           await navigator.share({ files: [file] });
           setStory("saved");
+          sfx("ding");
           later(() => setStory("idle"));
           return;
         } catch (error) {
@@ -153,20 +160,28 @@ export function ShareButtons({
       link.remove();
       setTimeout(() => URL.revokeObjectURL(href), 4000);
       setStory("saved");
+      sfx("ding");
     } catch {
       setStory("failed");
+      sfx("bonk");
     }
     later(() => setStory("idle"));
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <a className="btn btn-whatsapp w-full text-xl" href={whatsappLink(text)} target="_blank" rel="noopener noreferrer">
+    <div className="flex flex-col gap-3" onClickCapture={countShare}>
+      <a
+        className="btn btn-whatsapp w-full text-xl"
+        data-sfx="swoosh"
+        href={whatsappLink(text)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         <WhatsAppGlyph />
         Share on WhatsApp
       </a>
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" className="btn btn-pink text-base" onClick={saveStory} disabled={story === "busy"}>
+        <button type="button" data-sfx="pop" className="btn btn-pink text-base" onClick={saveStory} disabled={story === "busy"}>
           {story === "busy"
             ? "Making image..."
             : story === "saved"
@@ -175,16 +190,24 @@ export function ShareButtons({
                 ? "Failed. Try again"
                 : "Instagram story image"}
         </button>
-        <button type="button" className="btn text-base" onClick={copy}>
+        <button type="button" data-sfx="blip" className={`btn text-base ${copied ? "pop-in" : ""}`} onClick={copy}>
           {copied ? "Link copied!" : "Copy link"}
         </button>
       </div>
       <div className={`grid gap-2 ${canShare ? "grid-cols-4" : "grid-cols-3"}`}>
-        <a className="share-chip" href={xLink(line, url)} target="_blank" rel="noopener noreferrer" aria-label="Share on X">
+        <a
+          className="share-chip"
+          data-sfx="swoosh"
+          href={xLink(line, url)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Share on X"
+        >
           X
         </a>
         <a
           className="share-chip"
+          data-sfx="swoosh"
           href={facebookLink(url)}
           target="_blank"
           rel="noopener noreferrer"
@@ -194,6 +217,7 @@ export function ShareButtons({
         </a>
         <a
           className="share-chip"
+          data-sfx="swoosh"
           href={linkedinLink(url)}
           target="_blank"
           rel="noopener noreferrer"
@@ -202,7 +226,7 @@ export function ShareButtons({
           LinkedIn
         </a>
         {canShare && (
-          <button type="button" className="share-chip" onClick={shareMore} aria-label="More ways to share">
+          <button type="button" data-sfx="swoosh" className="share-chip" onClick={shareMore} aria-label="More ways to share">
             More
           </button>
         )}

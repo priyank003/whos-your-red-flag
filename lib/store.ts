@@ -163,7 +163,8 @@ function memoryVote(slug: string, side: "r" | "g", device: string, ipHash: strin
   return { status: "ok", ...counts };
 }
 
-function memoryBoard(): Board {
+/** Every name on the board and its current percentage. */
+function memoryRows(): Map<string, number> {
   const rows = new Map<string, number>();
   for (const slug of CURATED_SLUGS) rows.set(slug, baseOf(slug));
   for (const [slug, c] of memory.votes) {
@@ -171,6 +172,11 @@ function memoryBoard(): Board {
       rows.set(slug, livePct(baseOf(slug), c.red, c.green));
     }
   }
+  return rows;
+}
+
+function memoryBoard(): Board {
+  const rows = memoryRows();
   const sorted = [...rows].map(([slug, pct]) => ({ slug, pct })).sort((a, b) => b.pct - a.pct);
   const day = istDay();
   let fight: Board["fight"] = null;
@@ -299,6 +305,69 @@ export async function getBoard(): Promise<Board> {
   }
 
   return { red, green, fight, starter: starterFor(day) };
+}
+
+export type Rank = {
+  /** Red-flag percentage right now, unrounded. */
+  pct: number;
+  /** False for a name outside the curated list that has too few votes to be on the board. */
+  listed: boolean;
+  /** Votes cast so far. */
+  votes: number;
+  /** Place among red flags if the name is red, among green flags if green. 1 is the top. */
+  rank: number;
+  /** How many names are on that side of the board, this one included. */
+  of: number;
+};
+
+/**
+ * Where one name stands. A name on the board gets the place the board itself
+ * would show it in. A name that is not on the board yet gets the place it
+ * would take if it joined now. Returns null for a name the owner has hidden.
+ */
+export async function getRank(slug: string): Promise<Rank | null> {
+  const base = baseOf(slug);
+  if (!redis) {
+    const rows = memoryRows();
+    const c = memory.votes.get(slug) ?? { red: 0, green: 0 };
+    const listed = rows.has(slug);
+    const pct = rows.get(slug) ?? livePct(base, c.red, c.green);
+    const red = pct >= 50;
+    // The same order memoryBoard() uses.
+    const sorted = [...rows].map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p);
+    const side = red ? sorted.filter((r) => r.p >= 50) : sorted.filter((r) => r.p < 50).reverse();
+    const place = listed
+      ? side.findIndex((r) => r.name === slug)
+      : side.filter((r) => (red ? r.p > pct : r.p < pct)).length;
+    return { pct, listed, votes: c.red + c.green, rank: place + 1, of: side.length + (listed ? 0 : 1) };
+  }
+
+  await ensureSeeded(redis);
+  const first = redis.pipeline();
+  first.zscore(LB, slug);
+  first.hmget(`v:${slug}`, "r", "g");
+  first.sismember("hidden", slug);
+  const [scoreRaw, votesRaw, hiddenRaw] = await first.exec();
+  if (Number(hiddenRaw) === 1) return null;
+  const [r, g] = pair(votesRaw);
+  const listed = scoreRaw !== null && scoreRaw !== undefined;
+  const pct = listed ? Number(scoreRaw) : livePct(base, r, g);
+  const red = pct >= 50;
+
+  const second = redis.pipeline();
+  if (listed) {
+    // Everything above a red name is red, and everything below a green name is green.
+    if (red) second.zrevrank(LB, slug);
+    else second.zrank(LB, slug);
+  } else if (red) {
+    second.zcount(LB, `(${pct}`, "+inf");
+  } else {
+    second.zcount(LB, "-inf", `(${pct}`);
+  }
+  if (red) second.zcount(LB, 50, "+inf");
+  else second.zcount(LB, "-inf", "(50");
+  const [ahead, side] = await second.exec();
+  return { pct, listed, votes: r + g, rank: Number(ahead) + 1, of: Number(side) + (listed ? 0 : 1) };
 }
 
 export type Report = { name: string; reason: string; details: string; at: string };

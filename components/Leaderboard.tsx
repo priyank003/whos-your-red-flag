@@ -9,9 +9,10 @@ const REFRESH_MS = 30_000;
 function Row({ entry, rank, flag }: { entry: BoardEntry; rank: number; flag: "red" | "green" }) {
   const value = flag === "red" ? entry.pct : 100 - entry.pct;
   return (
-    <li>
+    <li className="rise" style={{ animationDelay: `${(rank - 1) * 40}ms` }}>
       <Link
         href={`/n/${entry.slug}`}
+        data-sfx="tap"
         className="flex items-center gap-3 border-b-2 border-dashed border-ink/25 px-1 py-2 last:border-b-0"
       >
         <span className="w-7 shrink-0 text-center text-lg font-extrabold tabular-nums opacity-60">{rank}</span>

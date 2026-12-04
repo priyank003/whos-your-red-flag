@@ -72,3 +72,9 @@ export function facebookLink(url: string): string {
 export function linkedinLink(url: string): string {
   return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
 }
+
+export function rankShareText(display: string, rank: number, flag: "red" | "green", pct: number, url: string): string {
+  const value = flag === "red" ? pct : 100 - pct;
+  const emoji = flag === "red" ? "🚩" : "🟢";
+  return `${emoji} ${display} is the #${rank} ${flag} flag name in India right now (${value}% ${flag} flag).\n\nWhere does your name rank? 👉 ${url}`;
+}

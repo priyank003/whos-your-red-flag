@@ -14,6 +14,7 @@ export function SuzanneTalks({ line, size = 84 }: { line: string; size?: number 
     <div className="flex items-center gap-4 text-left">
       <button
         type="button"
+        data-sfx="rimshot crickets squeak boing laugh"
         className="shrink-0 rounded-full transition-transform active:scale-90"
         onClick={() => setTaps((t) => t + 1)}
         aria-label="Suzanne. Tap for her opinion."

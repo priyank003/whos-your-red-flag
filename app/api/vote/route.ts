@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { readDevice, rememberDevice } from "@/lib/device";
 import { clientIpHash, sameOrigin } from "@/lib/request";
 import { shownPct } from "@/lib/score";
 import { baseOf } from "@/lib/names";
 import { SPECIALS } from "@/lib/specials";
+import { count } from "@/lib/stats";
 import { castVote } from "@/lib/store";
 import { parseSlug } from "@/lib/validate";
 
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
       { status: 429 },
     );
   }
+
+  if (outcome.status === "ok") after(() => count(side === "r" ? "vote_red" : "vote_green"));
 
   const response = NextResponse.json({
     status: outcome.status,

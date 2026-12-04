@@ -1,8 +1,9 @@
-import { connection, NextResponse, type NextRequest } from "next/server";
+import { after, connection, NextResponse, type NextRequest } from "next/server";
 import { validateStatement, validateWitness } from "@/lib/court";
 import { fileStatement, getCourt } from "@/lib/courtStore";
 import { clientIpHash, sameOrigin } from "@/lib/request";
 import { SPECIALS } from "@/lib/specials";
+import { count } from "@/lib/stats";
 import { parseSlug } from "@/lib/validate";
 
 /**
@@ -49,7 +50,10 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/court/[
 
   try {
     const outcome = await fileStatement(slug, side, statement.text, witness.by, clientIpHash(request));
-    if (outcome.status === "ok") return NextResponse.json({ statement: outcome.statement });
+    if (outcome.status === "ok") {
+      after(() => count("statement"));
+      return NextResponse.json({ statement: outcome.statement });
+    }
     if (outcome.status === "closed") {
       return NextResponse.json({ error: "Court is adjourned. No statements right now." }, { status: 403 });
     }

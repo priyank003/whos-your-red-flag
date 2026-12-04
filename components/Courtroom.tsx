@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { MAX_STATEMENT, witnessLabel, type CourtResponse, type CourtSide, type Statement } from "@/lib/court";
 import type { NameResult } from "@/lib/names";
 import { headline } from "@/lib/score";
+import { sfx } from "@/lib/sfx";
+import { SLANG, slangAny } from "@/lib/slang";
 import { courtShareText, whatsappLink } from "@/lib/share";
 import { Suzanne } from "./Suzanne";
 
@@ -102,6 +104,15 @@ export function Courtroom({
   const [confirming, setConfirming] = useState<string | null>(null);
   const [bumped, setBumped] = useState<Record<string, number>>({});
   const [opening, setOpening] = useState(false);
+  // Coming back from the hearing with the browser's back button can restore
+  // this page exactly as it was left, button still saying "opening". Reset it.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setOpening(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
   const [voiceError, setVoiceError] = useState<string | null>(null);
 
   const localRaw = useSyncExternalStore(subscribe, () => read(storageKey), () => null);
@@ -178,6 +189,7 @@ export function Courtroom({
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.statement) {
         setError(body.error ?? "That did not go through. Try again.");
+        sfx("quack");
         return;
       }
       const statement = body.statement as Statement;
@@ -187,6 +199,12 @@ export function Courtroom({
       setText("");
       setTab(statement.side);
       setFiled(true);
+      // The gavel, then the gallery reacts: boos for an allegation, applause for a defence.
+      sfx("gavel");
+      sfx(statement.side === "red" ? "gasp" : "clap", 0.4);
+      slangAny(statement.side === "red" ? SLANG.objection : SLANG.defence, {
+        tone: statement.side === "red" ? "red" : "green",
+      });
     } catch {
       setError("No network. The court cannot hear you.");
     } finally {
@@ -307,11 +325,15 @@ export function Courtroom({
               <p className="court-by">Opening statement · {info.opener}</p>
             </li>
           )}
-          {shown.map((s) => {
+          {shown.map((s, i) => {
             const sustained = local.sustained.includes(s.id);
             const own = local.mine.some((m) => m.id === s.id);
             return (
-              <li key={s.id} className={`court-statement ${s.side === "red" ? "court-red" : "court-green"}`}>
+              <li
+                key={s.id}
+                className={`court-statement rise ${s.side === "red" ? "court-red" : "court-green"}`}
+                style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+              >
                 <p className="court-text">{s.text}</p>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <p className="court-by min-w-0 truncate">
@@ -331,6 +353,7 @@ export function Courtroom({
                       ))}
                     <button
                       type="button"
+                      data-sfx="tok"
                       className={`court-sustain ${sustained ? "court-sustained" : ""}`}
                       onClick={() => react(s.id, "sustain")}
                       disabled={sustained || own}
@@ -404,7 +427,12 @@ export function Courtroom({
             placeholder="Blank = Anonymous"
           />
 
-          <button type="submit" className="btn btn-pink mt-3 w-full text-lg" disabled={busy || text.trim().length === 0}>
+          <button
+            type="submit"
+            data-sfx="none"
+            className="btn btn-pink mt-3 w-full text-lg"
+            disabled={busy || text.trim().length === 0}
+          >
             {busy ? "Filing..." : `File for the ${SIDES[activeSide].team.toLowerCase()}`}
           </button>
           {error && (
@@ -425,6 +453,7 @@ export function Courtroom({
 
         <a
           className="btn btn-whatsapp mt-4 w-full text-base"
+          data-sfx="swoosh"
           href={whatsappLink(courtShareText(display, pct, pageUrl))}
           target="_blank"
           rel="noopener noreferrer"
@@ -440,7 +469,13 @@ export function Courtroom({
               Open a private voice room for your group: defendant, prosecution, defence and jury. Eight minutes of
               arguments, then a verdict. Link-only, up to 8 people, not recorded.
             </p>
-            <button type="button" className="btn btn-pink mt-3 w-full text-lg" onClick={openHearing} disabled={opening}>
+            <button
+              type="button"
+              data-sfx="pop"
+              className="btn btn-pink mt-3 w-full text-lg"
+              onClick={openHearing}
+              disabled={opening}
+            >
               {opening ? "Opening the court..." : "🎙️ Open a voice hearing"}
             </button>
             {voiceError && (

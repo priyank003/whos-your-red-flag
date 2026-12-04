@@ -66,7 +66,9 @@ Copy `.env.example` to `.env.local` for local use, or set these in Vercel.
 | `LIVEKIT_URL` | For voice | Your LiveKit project address, starting `wss://`. Voice hearings appear only when all three LiveKit values are set. |
 | `LIVEKIT_API_KEY` | For voice | LiveKit API key. |
 | `LIVEKIT_API_SECRET` | For voice | LiveKit API secret. Keep it private. |
-| `HEARINGS_PER_DAY` | No | Most voice hearings that can be opened in one day (India time). Default 25. `0` stops new hearings. |
+| `HEARINGS_PER_DAY` | No | Most voice hearings that can be opened in one day (India time). Default 8. `0` stops new hearings. |
+| `VOICE_MINUTES_PER_MONTH` | No | Voice minutes the site may use in a calendar month before it stops opening hearings. Default 4500, a little under the 5,000 on LiveKit's free plan. `0` stops new hearings. |
+| `STATS_KEY` | No | A long password of your own (12 characters or more) that opens the private numbers page at `/bureau`. Without it that page shows nothing. |
 
 If you add Upstash through the Vercel Marketplace it creates `KV_REST_API_URL`
 and `KV_REST_API_TOKEN` instead; the site accepts those names too.
@@ -90,6 +92,91 @@ so redeploy after changing it.
 
 Vercel's free Hobby plan is for personal, non-commercial projects. If you put
 ads or sponsorships on the site, check their terms; you may need a paid plan.
+
+## Sounds, animations and the guess
+
+- **Sounds.** The big moments use short recordings in `public/sfx`, cut hard
+  and played loud: a heartbeat while a name loads, then a bass boom, metal
+  pipe, glass smash or piano sting for a red certificate (the worst get a
+  slowed-down boom and a scream), an angel choir and a "yay" for a green one,
+  a cash register for a correct guess, and a clown horn, goat, quack or slide
+  whistle for a wrong one. All are public domain (CC0); sources are in
+  `public/sfx/CREDITS.txt`. To add or swap one, put an `.m4a` or `.mp3` in
+  `public/sfx` and name it in `public/sfx/manifest.json`; several files for
+  one name are played in rotation. Recorded voice lines work the same way
+  (the script is in `docs/suzanne-voice-script.md`). Small sounds (button
+  taps, typing, stamp thuds, the gavel) are generated in the browser
+  (`lib/sfx.ts`) and kept very quiet, so the big ones have silence to land
+  in. Every recorded sound has a generated stand-in for the moment before
+  the files load. Every button makes a soft tap by default. A button can pick another
+  sound with `data-sfx="pop"` or stay silent with `data-sfx="none"` when its
+  own code plays one that depends on the result, such as a vote landing or a
+  form being rejected. Each play is pitched slightly differently so repeats do
+  not sound identical. The speaker button in the header switches all sound
+  off, and the choice is remembered. A phone on silent stays silent.
+- **Slang words.** At the same moments as the big sounds, a word slams
+  across the screen: "COOKED", "TOXIC ERA", "SLAY", "AAYEIN?", and a
+  stretched "FAAAAAAH" that slides off the screen after a wrong guess. The
+  words are in `lib/slang.ts`, grouped by moment, and never repeat twice
+  running; six movements (slam, stretch, wobble, rise, zoom, drop) are in
+  `app/globals.css`. Call `slang("WORD", { tone: "red" })` from any browser
+  code. They are decoration only, hidden from screen readers, and become a
+  plain fade for people who have asked their device for less motion.
+- **Mini games.** Every name's page has two 30-second games
+  (`components/MiniGames.tsx`, words in `lib/games.ts`). The one that matches
+  the visitor's vote (or the certificate, before voting) is offered first, and
+  the other is one tap away.
+  - *The Ring of Closure* (red): box a training dummy with the name pinned
+    on it. Every fifth punch names a grievance ("FOR 'SEEN 2:14 AM'"), the
+    dummy runs through its excuses as its ego drops, and every few seconds it
+    holds up "I've changed"; hit it then and the ego recovers. A combo of 8
+    unlocks the chappal. At zero ego, press BLOCK. It ends with a closure
+    receipt to share.
+  - *The Bare Minimum Awards* (green): hand over gifts, each with an award
+    for basic decency ("FOR REPLYING THE SAME DAY"), match what they
+    secretly want for a bigger blush, and block texts from the ex before
+    they land. It ends with a certificate to share.
+
+  Both are slapstick with a cartoon dummy drawn the same for every name: no
+  blood, no injury detail, no gendered wording. Sealed easter-egg names have
+  no games. Nothing is sent to the server except a count of games played.
+- **Rank search.** The leaderboard page has a "Where does your name rank?"
+  box. It shows the name's place among red or green flag names
+  (`/api/rank/[name]`, `getRank` in `lib/store.ts`), in the same order the
+  board uses. A name that is not on the board yet is shown the place it would
+  take and how many votes it still needs. "Send the rank" shares a link such
+  as `/leaderboard?name=kabir`, which opens with that rank already showing.
+- **The guess.** While a typed name loads, the visitor can guess "red flag or
+  green flag?" (for a jodi, "cute or chaos?"). The certificate then opens with
+  stamp thuds and a sting, and a sticker says "Clocked it" or "Not clocked"
+  with one of the lines in `lib/copy.ts`. Guessing is optional.
+- **Shared links stay quiet.** A page opened from a link plays nothing until
+  the visitor taps something. Browsers require that, and it would be rude
+  otherwise.
+- **Animations** are short and tied to one event each: the form shakes when a
+  name is rejected, the percentage jumps when a vote lands, the classified
+  line is uncovered, lists arrive row by row. They are switched off for
+  visitors whose device asks for reduced motion.
+
+## Logs and numbers
+
+- **Visitors and pages.** Vercel Web Analytics (`@vercel/analytics`, in
+  `app/layout.tsx`) counts visitors, page views, referrers, countries and
+  devices without cookies. Switch it on once in the Vercel project under
+  Analytics, then read it there.
+- **What people did.** The site keeps its own daily counters in Redis
+  (`lib/stats.ts`): visits, visitors, names checked, Jodi Reports, guesses
+  right and wrong, votes, shares, rank searches, court statements, hearings
+  opened and reports. Days follow Indian time. Nothing identifies a person:
+  visitors are counted from a hash of the network address, and events carry
+  only their name. Read them at `/bureau` after setting `STATS_KEY`.
+- **Errors.** Server errors are written to the Vercel log as one line each,
+  tagged `[server]`, `[vote]`, `[court]`, `[hearing]` and so on
+  (`instrumentation.ts` and the API routes). Errors in a visitor's browser
+  are sent to `/api/log` and tagged `[client]` (`instrumentation-client.ts`).
+  Both kinds are also kept in Redis, the last 200, and listed on `/bureau`,
+  because Vercel's free plan keeps its own logs only briefly. A page that
+  crashes shows a "File dropped" screen with a retry button (`app/error.tsx`).
 
 ## Link previews
 
@@ -197,6 +284,16 @@ seat and joins from their phone's browser; nothing is installed.
 - Whoever opened the hearing can remove a person, who then cannot rejoin.
 - A room cannot outlive its timer: passes expire and the room is deleted when
   the hearing ends.
+- **A monthly voice budget.** LiveKit's free plan gives 5,000 participant
+  minutes a month (one person connected for one minute) and then refuses
+  connections until the 1st. The site keeps its own count and stops opening
+  hearings before that, with the message "The court has used up its voice
+  minutes for this month. Hearings are back on the 1st." Opening a hearing
+  sets aside the most it could use (8 seats for 30 minutes, 240 minutes);
+  when it ends, that is swapped for what it really used, counted from when
+  each person took a seat. The running total is on `/bureau`. Change the
+  limit with `VOICE_MINUTES_PER_MONTH`. The count is the site's own estimate;
+  LiveKit's dashboard has the real figure.
 - No more than `HEARINGS_PER_DAY` hearings open per day, and one network can
   open 3 an hour.
 - Live voice cannot be filtered the way written statements are. That is why

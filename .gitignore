@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Raw audio waiting to be cut and converted. The finished clips live in public/sfx.
+/meme-takes/
+/voice-takes/

@@ -1,6 +1,7 @@
 import { preview } from "@/lib/meta";
 import type { Metadata } from "next";
 import { Leaderboard } from "@/components/Leaderboard";
+import { RankSearch } from "@/components/RankSearch";
 
 const description = "Top 10 red flags, top 10 green flags, and the name everyone is fighting over today. Is yours on the list?";
 
@@ -26,6 +27,9 @@ export default function LeaderboardPage() {
         <p className="mx-auto mt-3 max-w-sm text-lg font-bold leading-snug">
           Rankings move with public votes. Tap a name to vote on it.
         </p>
+      </div>
+      <div className="mb-5">
+        <RankSearch />
       </div>
       <Leaderboard />
       <p className="mt-6 text-center text-sm">

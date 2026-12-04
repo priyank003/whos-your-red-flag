@@ -38,7 +38,13 @@ export function canVote(role: HearingRole): boolean {
   return role !== "defendant";
 }
 
-export type HearingSeat = { identity: string; role: HearingRole; by: string };
+export type HearingSeat = {
+  identity: string;
+  role: HearingRole;
+  by: string;
+  /** When the seat was taken. Used to count voice minutes. */
+  at?: number;
+};
 
 export type HearingState = {
   id: string;

@@ -1,11 +1,14 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { readDevice, rememberDevice } from "@/lib/device";
 import { createHearing, discardHearing, hearingIdentity } from "@/lib/hearingStore";
 import { createVoiceRoom, voiceEnabled } from "@/lib/livekit";
 import { clientIpHash, sameOrigin } from "@/lib/request";
 import { SPECIALS } from "@/lib/specials";
+import { count } from "@/lib/stats";
 import { parseSlug } from "@/lib/validate";
 
+const SPENT =
+  "The court has used up its voice minutes for this month. Hearings are back on the 1st. The text courtroom is still open.";
 const RECESS = "Court is in recess: the voice rooms are full for now. The text courtroom is still open.";
 
 /** Open a private voice hearing on a name. Returns the link to share. */
@@ -27,9 +30,11 @@ export async function POST(request: Request) {
     const outcome = await createHearing(slug, (id) => hearingIdentity(device, id), clientIpHash(request));
     if (outcome.status !== "ok") {
       const error =
-        outcome.status === "capped"
-          ? RECESS
-          : "You have opened a few hearings already. Finish one before starting another.";
+        outcome.status === "spent"
+          ? SPENT
+          : outcome.status === "capped"
+            ? RECESS
+            : "You have opened a few hearings already. Finish one before starting another.";
       return NextResponse.json({ error }, { status: 429 });
     }
 
@@ -41,6 +46,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: RECESS }, { status: 503 });
     }
 
+    after(() => count("hearing"));
     const response = NextResponse.json({ id: outcome.id, path: `/hearing/${slug}/${outcome.id}` });
     if (isNew) rememberDevice(response, device);
     return response;

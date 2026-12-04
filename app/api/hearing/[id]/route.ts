@@ -21,6 +21,7 @@ import {
   hearingIdentity,
   markClosed,
   removeSeat,
+  settleHearing,
   startHearing,
 } from "@/lib/hearingStore";
 import { closeVoiceRoom, removeFromVoiceRoom, voiceEnabled, voiceToken, voiceUrl } from "@/lib/livekit";
@@ -34,9 +35,12 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 /** Once a hearing is over, make sure its voice room is shut. Whoever asks first does the closing. */
 async function tidy(state: HearingState): Promise<void> {
   const { phase } = timesOf(state, state.now);
-  if ((phase === "closed" || phase === "expired") && voiceEnabled() && (await markClosed(state.id))) {
-    await closeVoiceRoom(state.id);
-  }
+  if (phase !== "closed" && phase !== "expired") return;
+  if (!voiceEnabled() || !(await markClosed(state.id))) return;
+  await closeVoiceRoom(state.id);
+  // Swap the minutes set aside for this hearing for what it really used. If this
+  // fails, the next hearing to open settles it instead.
+  await settleHearing(state.id).catch((error) => console.error("[hearing] settle failed", error));
 }
 
 /** The hearing's paperwork: phase times, who is seated, and the result once voting ends. */
@@ -89,7 +93,7 @@ export async function POST(request: NextRequest, ctx: Ctx) {
       const witness = validateWitness(typeof body?.by === "string" ? body.by : "");
       if (!witness.ok) return fail(witness.error, 400);
 
-      const outcome = await claimSeat(id, { identity: me, role, by: witness.by || "Anonymous" });
+      const outcome = await claimSeat(id, { identity: me, role, by: witness.by || "Anonymous", at: Date.now() });
       if (outcome.status === "removed") return fail("You were removed from this hearing.", 403);
       if (outcome.status === "full") return fail("This courtroom is full. Eight seats, all taken.", 409);
       if (outcome.status === "role-full") return fail("Those seats are taken. Pick another side.", 409);

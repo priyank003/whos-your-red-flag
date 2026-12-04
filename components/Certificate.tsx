@@ -120,6 +120,7 @@ export function NameCertificate({
   pct,
   shown,
   host,
+  bump = 0,
 }: {
   result: NameResult;
   /** Current red-flag percentage, used for the verdict and the meter. */
@@ -127,6 +128,8 @@ export function NameCertificate({
   /** Number to print, which may be mid count-up. */
   shown?: number;
   host: string;
+  /** Goes up by one each time a vote lands, to make the number jump. */
+  bump?: number;
 }) {
   const [declassified, setDeclassified] = useState(false);
   const h = headline(pct);
@@ -157,7 +160,8 @@ export function NameCertificate({
       </p>
       <p className="cert-line">has been examined by the girls&apos; group chat and found to be</p>
       <div className="cert-pct">
-        <span className="cert-pct-num">{printed}%</span>
+        {/* Two names for one animation, so each new vote replays it. */}
+        <span className={`cert-pct-num ${bump === 0 ? "" : bump % 2 ? "bump-a" : "bump-b"}`}>{printed}%</span>
         <span className="cert-pct-label">
           {red ? "Red" : "Green"}
           <br />
@@ -190,9 +194,9 @@ export function NameCertificate({
         {extra && (
           <li>
             {declassified ? (
-              extra
+              <span className="declassified">{extra}</span>
             ) : (
-              <button type="button" className="cert-secret" onClick={() => setDeclassified(true)}>
+              <button type="button" data-sfx="rip" className="cert-secret" onClick={() => setDeclassified(true)}>
                 <span className="redacted" aria-hidden="true" />
                 <small>Classified. Tap to declassify.</small>
               </button>
